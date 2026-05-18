@@ -8,6 +8,7 @@ import com.student.collect.dto.SubmissionRequest;
 import com.student.collect.entity.InfoSubmission;
 import com.student.collect.entity.InfoTemplate;
 import com.student.collect.entity.Student;
+import com.student.collect.enums.SubmissionStatus;
 import com.student.collect.exception.BusinessException;
 import com.student.collect.mapper.SubmissionMapper;
 import com.student.collect.mapper.StudentMapper;
@@ -104,14 +105,14 @@ public class SubmissionService {
         submission.setTemplateId(request.getTemplateId());
         submission.setStudentId(request.getStudentId());
         submission.setSubmittedData(request.getSubmittedData());
-        submission.setStatus(0); // 待审核
+        submission.setStatus(SubmissionStatus.PENDING.getCode());
         submission.setSubmittedAt(LocalDateTime.now());
         submission.setDeleted(0);
-        
+
         submissionMapper.insert(submission);
-        
+
         // 更新学生状态为待审核
-        student.setStatus(1);
+        student.setStatus(SubmissionStatus.PENDING.toStudentStatus().getCode());
         studentMapper.updateById(student);
         
         log.info("创建提交成功: id={}", submission.getId());
@@ -140,9 +141,11 @@ public class SubmissionService {
         // 更新学生状态
         Student student = studentMapper.selectById(submission.getStudentId());
         if (student != null) {
-            // status: 1-通过, 2-退回 -> 学生状态: 2-已通过, 3-已退回
-            student.setStatus(request.getStatus() == 1 ? 2 : 3);
-            studentMapper.updateById(student);
+            SubmissionStatus submissionStatus = SubmissionStatus.fromCode(request.getStatus());
+            if (submissionStatus != null) {
+                student.setStatus(submissionStatus.toStudentStatus().getCode());
+                studentMapper.updateById(student);
+            }
         }
         
         log.info("审核提交成功: id={}, status={}", id, request.getStatus());

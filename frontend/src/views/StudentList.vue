@@ -22,10 +22,12 @@
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="query.status" placeholder="请选择状态" clearable style="width: 120px">
-            <el-option label="未提交" :value="0" />
-            <el-option label="待审核" :value="1" />
-            <el-option label="已通过" :value="2" />
-            <el-option label="已退回" :value="3" />
+            <el-option 
+              v-for="option in StudentStatus.getOptions()" 
+              :key="option.value" 
+              :label="option.label" 
+              :value="option.value" 
+            />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -58,8 +60,8 @@
         <el-table-column prop="major" label="专业" min-width="120" show-overflow-tooltip />
         <el-table-column prop="status" label="状态" width="90">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)" size="small">
-              {{ getStatusText(row.status) }}
+            <el-tag :type="StudentStatus.getType(row.status)" size="small">
+              {{ StudentStatus.getText(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -71,7 +73,7 @@
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button 
-              v-if="row.status === 0 || row.status === 3"
+              v-if="StudentStatus.canSubmit(row.status)"
               type="success" 
               link 
               size="small" 
@@ -100,7 +102,7 @@
       <el-pagination
         v-model:current-page="query.page"
         v-model:page-size="query.size"
-        :page-sizes="[10, 20, 50, 100]"
+        :page-sizes="DEFAULT_SIZE_OPTIONS"
         :total="total"
         layout="total, sizes, prev, pager, next, jumper"
         @size-change="fetchStudents"
@@ -177,6 +179,8 @@ import { useRouter } from 'vue-router'
 import { getStudents, deleteStudent } from '@/api/student'
 import { getActiveTemplates } from '@/api/template'
 import { createSubmission } from '@/api/submission'
+import { StudentStatus } from '@/utils/status'
+import { StudentQuery, DEFAULT_SIZE_OPTIONS } from '@/utils/query'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
@@ -197,14 +201,7 @@ const templatesLoading = ref(false)
 const submitting = ref(false)
 const submitStudentId = ref(null)
 
-const query = reactive({
-  page: 1,
-  size: 10,
-  studentNo: '',
-  name: '',
-  className: '',
-  status: null
-})
+const query = reactive(StudentQuery.create())
 
 const fetchStudents = async () => {
   loading.value = true
@@ -241,11 +238,7 @@ const handleSearch = () => {
 }
 
 const handleReset = () => {
-  query.studentNo = ''
-  query.name = ''
-  query.className = ''
-  query.status = null
-  query.page = 1
+  StudentQuery.reset(query)
   fetchStudents()
 }
 
@@ -296,16 +289,6 @@ const handleSubmitStudent = async () => {
   } finally {
     submitting.value = false
   }
-}
-
-const getStatusType = (status) => {
-  const types = { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }
-  return types[status] || 'info'
-}
-
-const getStatusText = (status) => {
-  const texts = { 0: '未提交', 1: '待审核', 2: '已通过', 3: '已退回' }
-  return texts[status] || '未知'
 }
 
 const formatDate = (date) => {

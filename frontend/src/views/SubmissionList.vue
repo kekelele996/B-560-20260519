@@ -9,9 +9,12 @@
       <el-form :model="query" inline class="search-form">
         <el-form-item label="状态">
           <el-select v-model="query.status" placeholder="请选择状态" clearable style="width: 140px">
-            <el-option label="待审核" :value="0" />
-            <el-option label="已通过" :value="1" />
-            <el-option label="已退回" :value="2" />
+            <el-option 
+              v-for="option in SubmissionStatus.getOptions()" 
+              :key="option.value" 
+              :label="option.label" 
+              :value="option.value" 
+            />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -40,8 +43,8 @@
         <el-table-column prop="studentId" label="学生ID" width="100" />
         <el-table-column prop="status" label="状态" width="120">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)" size="small">
-              {{ getStatusText(row.status) }}
+            <el-tag :type="SubmissionStatus.getType(row.status)" size="small">
+              {{ SubmissionStatus.getText(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -61,18 +64,18 @@
               详情
             </el-button>
             <el-button 
-              v-if="row.status === 0"
+              v-if="SubmissionStatus.canReview(row.status)"
               type="success" 
               link 
               size="small" 
-              @click="handleReview(row, 1)"
+              @click="handleReview(row, SubmissionStatus.APPROVED)"
             >
               通过
             </el-button>
             <el-popconfirm 
-              v-if="row.status === 0"
+              v-if="SubmissionStatus.canReview(row.status)"
               title="确定要退回该提交吗？" 
-              @confirm="handleReview(row, 2)"
+              @confirm="handleReview(row, SubmissionStatus.REJECTED)"
               confirm-button-text="确定"
               cancel-button-text="取消"
             >
@@ -107,8 +110,8 @@
           <el-descriptions-item label="提交ID">{{ currentSubmission.id }}</el-descriptions-item>
           <el-descriptions-item label="模板ID">{{ currentSubmission.templateId }}</el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag :type="getStatusType(currentSubmission.status)" size="small">
-              {{ getStatusText(currentSubmission.status) }}
+            <el-tag :type="SubmissionStatus.getType(currentSubmission.status)" size="small">
+              {{ SubmissionStatus.getText(currentSubmission.status) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="提交时间">{{ formatDate(currentSubmission.submittedAt) }}</el-descriptions-item>
@@ -145,16 +148,16 @@
       <template #footer>
         <el-button @click="detailVisible = false">关闭</el-button>
         <el-button 
-          v-if="currentSubmission && currentSubmission.status === 0"
+          v-if="currentSubmission && SubmissionStatus.canReview(currentSubmission.status)"
           type="success" 
-          @click="handleReviewFromDetail(1)"
+          @click="handleReviewFromDetail(SubmissionStatus.APPROVED)"
         >
           通过
         </el-button>
         <el-button 
-          v-if="currentSubmission && currentSubmission.status === 0"
+          v-if="currentSubmission && SubmissionStatus.canReview(currentSubmission.status)"
           type="danger" 
-          @click="handleReviewFromDetail(2)"
+          @click="handleReviewFromDetail(SubmissionStatus.REJECTED)"
         >
           退回
         </el-button>
@@ -167,6 +170,8 @@
 import { ref, reactive, onMounted } from 'vue'
 import { getSubmissions, reviewSubmission } from '@/api/submission'
 import { getStudent } from '@/api/student'
+import { SubmissionStatus } from '@/utils/status'
+import { SubmissionQuery } from '@/utils/query'
 import { Search, Refresh, Document, User } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import dayjs from 'dayjs'
@@ -180,11 +185,7 @@ const currentSubmission = ref(null)
 const studentInfo = ref(null)
 const studentLoading = ref(false)
 
-const query = reactive({
-  page: 1,
-  size: 10,
-  status: null
-})
+const query = reactive(SubmissionQuery.create())
 
 const fetchSubmissions = async () => {
   loading.value = true
@@ -222,8 +223,7 @@ const handleSearch = () => {
 }
 
 const handleReset = () => {
-  query.status = null
-  query.page = 1
+  SubmissionQuery.reset(query)
   fetchSubmissions()
 }
 
@@ -259,16 +259,6 @@ const handleReviewFromDetail = async (status) => {
   } catch (error) {
     console.error('审核失败', error)
   }
-}
-
-const getStatusType = (status) => {
-  const types = { 0: 'warning', 1: 'success', 2: 'danger' }
-  return types[status] || 'info'
-}
-
-const getStatusText = (status) => {
-  const texts = { 0: '待审核', 1: '已通过', 2: '已退回' }
-  return texts[status] || '未知'
 }
 
 const formatDate = (date) => {

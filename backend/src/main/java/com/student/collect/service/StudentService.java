@@ -6,6 +6,7 @@ import com.student.collect.common.PageResult;
 import com.student.collect.dto.StudentQueryRequest;
 import com.student.collect.dto.StudentRequest;
 import com.student.collect.entity.Student;
+import com.student.collect.enums.StudentStatus;
 import com.student.collect.exception.BusinessException;
 import com.student.collect.mapper.StudentMapper;
 import org.slf4j.Logger;
@@ -97,7 +98,7 @@ public class StudentService {
         
         Student student = new Student();
         BeanUtils.copyProperties(request, student);
-        student.setStatus(0); // 未提交状态
+        student.setStatus(StudentStatus.NOT_SUBMITTED.getCode());
         student.setCreatedBy(userId);
         student.setDeleted(0);
         
@@ -168,19 +169,19 @@ public class StudentService {
         
         // 待审核数
         LambdaQueryWrapper<Student> pendingWrapper = new LambdaQueryWrapper<>();
-        pendingWrapper.eq(Student::getStatus, 1);
+        pendingWrapper.eq(Student::getStatus, StudentStatus.PENDING.getCode());
         long pendingCount = studentMapper.selectCount(pendingWrapper);
         stats.put("pendingCount", pendingCount);
-        
+
         // 已通过数
         LambdaQueryWrapper<Student> approvedWrapper = new LambdaQueryWrapper<>();
-        approvedWrapper.eq(Student::getStatus, 2);
+        approvedWrapper.eq(Student::getStatus, StudentStatus.APPROVED.getCode());
         long approvedCount = studentMapper.selectCount(approvedWrapper);
         stats.put("approvedCount", approvedCount);
-        
+
         // 已退回数
         LambdaQueryWrapper<Student> rejectedWrapper = new LambdaQueryWrapper<>();
-        rejectedWrapper.eq(Student::getStatus, 3);
+        rejectedWrapper.eq(Student::getStatus, StudentStatus.REJECTED.getCode());
         long rejectedCount = studentMapper.selectCount(rejectedWrapper);
         stats.put("rejectedCount", rejectedCount);
         
