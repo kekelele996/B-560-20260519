@@ -94,8 +94,8 @@
         <el-table-column prop="major" label="专业" />
         <el-table-column prop="status" label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)" size="small">
-              {{ getStatusText(row.status) }}
+            <el-tag :type="StudentStatus.getType(row.status)" size="small">
+              {{ StudentStatus.getText(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -112,6 +112,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { getStatistics, getStudents } from '@/api/student'
+import { StudentStatus } from '@/utils/status'
 import { 
   User, Clock, CircleCheck, CircleClose, 
   Plus, List, Document, Finished 
@@ -141,16 +142,6 @@ const fetchRecentStudents = async () => {
   } catch (error) {
     console.error('获取学生列表失败', error)
   }
-}
-
-const getStatusType = (status) => {
-  const types = { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }
-  return types[status] || 'info'
-}
-
-const getStatusText = (status) => {
-  const texts = { 0: '未提交', 1: '待审核', 2: '已通过', 3: '已退回' }
-  return texts[status] || '未知'
 }
 
 const formatDate = (date) => {
