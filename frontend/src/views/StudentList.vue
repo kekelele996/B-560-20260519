@@ -22,10 +22,12 @@
         </el-form-item>
         <el-form-item label="状态">
           <el-select v-model="query.status" placeholder="请选择状态" clearable style="width: 120px">
-            <el-option label="未提交" :value="0" />
-            <el-option label="待审核" :value="1" />
-            <el-option label="已通过" :value="2" />
-            <el-option label="已退回" :value="3" />
+            <el-option
+              v-for="opt in STUDENT_STATUS_OPTIONS"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
           </el-select>
         </el-form-item>
         <el-form-item>
@@ -71,7 +73,7 @@
         <el-table-column label="操作" width="180" fixed="right">
           <template #default="{ row }">
             <el-button 
-              v-if="row.status === 0 || row.status === 3"
+              v-if="row.status === STUDENT_STATUS.NOT_SUBMITTED || row.status === STUDENT_STATUS.REJECTED"
               type="success" 
               link 
               size="small" 
@@ -179,7 +181,15 @@ import { getActiveTemplates } from '@/api/template'
 import { createSubmission } from '@/api/submission'
 import { Plus, Search, Refresh } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import dayjs from 'dayjs'
+import {
+  STUDENT_STATUS_OPTIONS,
+  STUDENT_STATUS,
+  STUDENT_QUERY_DEFAULTS,
+  resetQuery,
+  getStudentStatusType as getStatusType,
+  getStudentStatusText as getStatusText,
+  formatDate
+} from '@/utils/status'
 
 const router = useRouter()
 
@@ -197,14 +207,7 @@ const templatesLoading = ref(false)
 const submitting = ref(false)
 const submitStudentId = ref(null)
 
-const query = reactive({
-  page: 1,
-  size: 10,
-  studentNo: '',
-  name: '',
-  className: '',
-  status: null
-})
+const query = reactive({ ...STUDENT_QUERY_DEFAULTS })
 
 const fetchStudents = async () => {
   loading.value = true
@@ -241,11 +244,7 @@ const handleSearch = () => {
 }
 
 const handleReset = () => {
-  query.studentNo = ''
-  query.name = ''
-  query.className = ''
-  query.status = null
-  query.page = 1
+  resetQuery(query, STUDENT_QUERY_DEFAULTS)
   fetchStudents()
 }
 
@@ -296,20 +295,6 @@ const handleSubmitStudent = async () => {
   } finally {
     submitting.value = false
   }
-}
-
-const getStatusType = (status) => {
-  const types = { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }
-  return types[status] || 'info'
-}
-
-const getStatusText = (status) => {
-  const texts = { 0: '未提交', 1: '待审核', 2: '已通过', 3: '已退回' }
-  return texts[status] || '未知'
-}
-
-const formatDate = (date) => {
-  return date ? dayjs(date).format('YYYY-MM-DD HH:mm') : '-'
 }
 
 onMounted(() => {

@@ -116,7 +116,7 @@ import {
   User, Clock, CircleCheck, CircleClose, 
   Plus, List, Document, Finished 
 } from '@element-plus/icons-vue'
-import dayjs from 'dayjs'
+import { getStudentStatusType as getStatusType, getStudentStatusText as getStatusText, formatDate } from '@/utils/status'
 
 const stats = ref({})
 const recentStudents = ref([])
@@ -141,20 +141,6 @@ const fetchRecentStudents = async () => {
   } catch (error) {
     console.error('获取学生列表失败', error)
   }
-}
-
-const getStatusType = (status) => {
-  const types = { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }
-  return types[status] || 'info'
-}
-
-const getStatusText = (status) => {
-  const texts = { 0: '未提交', 1: '待审核', 2: '已通过', 3: '已退回' }
-  return texts[status] || '未知'
-}
-
-const formatDate = (date) => {
-  return date ? dayjs(date).format('YYYY-MM-DD HH:mm') : '-'
 }
 
 onMounted(() => {

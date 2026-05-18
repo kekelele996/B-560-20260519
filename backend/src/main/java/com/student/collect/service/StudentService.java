@@ -3,6 +3,7 @@ package com.student.collect.service;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.student.collect.common.PageResult;
+import com.student.collect.common.StudentStatus;
 import com.student.collect.dto.StudentQueryRequest;
 import com.student.collect.dto.StudentRequest;
 import com.student.collect.entity.Student;
@@ -97,7 +98,7 @@ public class StudentService {
         
         Student student = new Student();
         BeanUtils.copyProperties(request, student);
-        student.setStatus(0); // 未提交状态
+        student.setStatus(StudentStatus.NOT_SUBMITTED);
         student.setCreatedBy(userId);
         student.setDeleted(0);
         
@@ -162,25 +163,21 @@ public class StudentService {
     public java.util.Map<String, Object> getStatistics() {
         java.util.Map<String, Object> stats = new java.util.HashMap<>();
         
-        // 总学生数
         long totalCount = studentMapper.selectCount(null);
         stats.put("totalCount", totalCount);
         
-        // 待审核数
         LambdaQueryWrapper<Student> pendingWrapper = new LambdaQueryWrapper<>();
-        pendingWrapper.eq(Student::getStatus, 1);
+        pendingWrapper.eq(Student::getStatus, StudentStatus.PENDING);
         long pendingCount = studentMapper.selectCount(pendingWrapper);
         stats.put("pendingCount", pendingCount);
         
-        // 已通过数
         LambdaQueryWrapper<Student> approvedWrapper = new LambdaQueryWrapper<>();
-        approvedWrapper.eq(Student::getStatus, 2);
+        approvedWrapper.eq(Student::getStatus, StudentStatus.APPROVED);
         long approvedCount = studentMapper.selectCount(approvedWrapper);
         stats.put("approvedCount", approvedCount);
         
-        // 已退回数
         LambdaQueryWrapper<Student> rejectedWrapper = new LambdaQueryWrapper<>();
-        rejectedWrapper.eq(Student::getStatus, 3);
+        rejectedWrapper.eq(Student::getStatus, StudentStatus.REJECTED);
         long rejectedCount = studentMapper.selectCount(rejectedWrapper);
         stats.put("rejectedCount", rejectedCount);
         
