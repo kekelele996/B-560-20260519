@@ -1,0 +1,71 @@
+name: student-collect
+
+services:
+  # 数据库服务
+  db:
+    image: mysql:8.0
+    container_name: student-collect-db
+    environment:
+      MYSQL_ROOT_PASSWORD: root123456
+      MYSQL_DATABASE: student_collect
+      MYSQL_CHARACTER_SET_SERVER: utf8mb4
+      MYSQL_COLLATION_SERVER: utf8mb4_unicode_ci
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot123456"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+    networks:
+      - student-network
+
+  # 后端服务
+  backend:
+    build: ./backend
+    container_name: student-collect-backend
+    environment:
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_NAME: student_collect
+      DB_USER: root
+      DB_PASSWORD: root123456
+      TZ: Asia/Shanghai
+    ports:
+      - "8000:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/api/auth/logout", "-X", "POST"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - student-network
+
+  # 前端服务
+  frontend:
+    build: ./frontend
+    container_name: student-collect-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - student-network
+
+networks:
+  student-network:
+    driver: bridge
+
+volumes:
+  mysql_data:
+    driver: local
