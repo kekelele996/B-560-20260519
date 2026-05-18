@@ -40,8 +40,8 @@
         <el-table-column prop="studentId" label="学生ID" width="100" />
         <el-table-column prop="status" label="状态" width="120">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)" size="small">
-              {{ getStatusText(row.status) }}
+            <el-tag :type="getSubmissionStatusType(row.status)" size="small">
+              {{ getSubmissionStatusText(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -107,8 +107,8 @@
           <el-descriptions-item label="提交ID">{{ currentSubmission.id }}</el-descriptions-item>
           <el-descriptions-item label="模板ID">{{ currentSubmission.templateId }}</el-descriptions-item>
           <el-descriptions-item label="状态">
-            <el-tag :type="getStatusType(currentSubmission.status)" size="small">
-              {{ getStatusText(currentSubmission.status) }}
+            <el-tag :type="getSubmissionStatusType(currentSubmission.status)" size="small">
+              {{ getSubmissionStatusText(currentSubmission.status) }}
             </el-tag>
           </el-descriptions-item>
           <el-descriptions-item label="提交时间">{{ formatDate(currentSubmission.submittedAt) }}</el-descriptions-item>
@@ -169,7 +169,7 @@ import { getSubmissions, reviewSubmission } from '@/api/submission'
 import { getStudent } from '@/api/student'
 import { Search, Refresh, Document, User } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
-import dayjs from 'dayjs'
+import { createQuery, getSubmissionStatusText, getSubmissionStatusType, formatDate } from '@/utils/constants'
 
 const loading = ref(false)
 const submissions = ref([])
@@ -180,11 +180,7 @@ const currentSubmission = ref(null)
 const studentInfo = ref(null)
 const studentLoading = ref(false)
 
-const query = reactive({
-  page: 1,
-  size: 10,
-  status: null
-})
+const query = reactive(createQuery({ status: null }))
 
 const fetchSubmissions = async () => {
   loading.value = true
@@ -261,19 +257,7 @@ const handleReviewFromDetail = async (status) => {
   }
 }
 
-const getStatusType = (status) => {
-  const types = { 0: 'warning', 1: 'success', 2: 'danger' }
-  return types[status] || 'info'
-}
 
-const getStatusText = (status) => {
-  const texts = { 0: '待审核', 1: '已通过', 2: '已退回' }
-  return texts[status] || '未知'
-}
-
-const formatDate = (date) => {
-  return date ? dayjs(date).format('YYYY-MM-DD HH:mm') : '-'
-}
 
 onMounted(() => {
   fetchSubmissions()

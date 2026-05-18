@@ -94,8 +94,8 @@
         <el-table-column prop="major" label="专业" />
         <el-table-column prop="status" label="状态" width="100">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)" size="small">
-              {{ getStatusText(row.status) }}
+            <el-tag :type="getStudentStatusType(row.status)" size="small">
+              {{ getStudentStatusText(row.status) }}
             </el-tag>
           </template>
         </el-table-column>
@@ -116,7 +116,7 @@ import {
   User, Clock, CircleCheck, CircleClose, 
   Plus, List, Document, Finished 
 } from '@element-plus/icons-vue'
-import dayjs from 'dayjs'
+import { getStudentStatusType, getStudentStatusText, formatDate } from '@/utils/constants'
 
 const stats = ref({})
 const recentStudents = ref([])
@@ -143,19 +143,7 @@ const fetchRecentStudents = async () => {
   }
 }
 
-const getStatusType = (status) => {
-  const types = { 0: 'info', 1: 'warning', 2: 'success', 3: 'danger' }
-  return types[status] || 'info'
-}
 
-const getStatusText = (status) => {
-  const texts = { 0: '未提交', 1: '待审核', 2: '已通过', 3: '已退回' }
-  return texts[status] || '未知'
-}
-
-const formatDate = (date) => {
-  return date ? dayjs(date).format('YYYY-MM-DD HH:mm') : '-'
-}
 
 onMounted(() => {
   fetchStats()
